@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cost Management By Akun Ken logistik indonesia - Realtime</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #181a1f;
+      color: #e5e7eb;
+    }
+    /* Custom Grey Finance Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1f2229; }
+    ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
+    .glass-card {
+      background: linear-gradient(145deg, #232730, #1c1f26);
+      border: 1px solid #323743;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+    .btn-grey {
+      background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+      border: 1px solid #4b5563;
+      transition: all 0.2s ease;
+    }
+    .btn-grey:hover {
+      background: linear-gradient(180deg, #4b5563 0%, #374151 100%);
+      border-color: #9ca3af;
+      transform: translateY(-1px);
+    }
+    .btn-accent {
+      background: linear-gradient(135deg, #475569 0%, #334155 100%);
+      border: 1px solid #64748b;
+      transition: all 0.2s ease;
+    }
+    .btn-accent:hover {
+      background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+    .fit-screen {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (max-width: 768px) {
+      .fit-screen { height: auto; min-height: 100vh; overflow: auto; }
+    }
+  </style>
+</head>
+<body class="fit-screen select-none">
+
+  <!-- ================= CONFIGURATION BAR (ISI URL APPS SCRIPT ANDA) ================= -->
+  <script>
+    // TEMPELKAN URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI:
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx1KohKUz-dKXLvUm2znlLqrQLGukaXq7ayd9eZCgEjYbLvjHSVhXeoZL6-Pi2CozmI/exec";
+  </script>
+
+  <!-- ================= HEADER ================= -->
+  <header class="bg-[#1e2128] border-b border-gray-700/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-md">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gray-600 to-gray-800 border border-gray-500 flex items-center justify-center shadow-inner">
+        <i class="fa-solid fa-chart-line text-gray-200 text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base md:text-lg font-bold tracking-wide text-gray-100">MASTER CF FINANCIAL MONITOR</h1>
+          <span id="liveBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950/80 text-emerald-400 border border-emerald-700/50">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> REALTIME
+          </span>
+        </div>
+        <p class="text-xs text-gray-400" id="statusSubtext">Menghubungkan ke Master_CF_ALL...</p>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="openBiayaByCabang()" class="btn-accent text-gray-100 px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-2 shadow">
+        <i class="fa-solid fa-building-columns text-slate-300"></i>
+        <span>Biaya By Cabang</span>
+      </button>
+
+      <button onclick="openBiayaByAkun()" class="btn-accent text-gray-100 px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-2 shadow">
+        <i class="fa-solid fa-chart-column text-slate-300"></i>
+        <span>Biaya By Akun</span>
+      </button>
+
+      <button onclick="openPasswordModal()" class="btn-grey text-gray-200 px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-2 shadow" title="Pengaturan Global Akun & Cabang">
+        <i class="fa-solid fa-gear text-gray-300"></i>
+        <span>Setting</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= SUMMARY STRIP ================= -->
+  <section class="px-4 pt-3 pb-2 grid grid-cols-2 md:grid-cols-4 gap-3 shrink-0">
+    <div class="glass-card rounded-xl p-3 flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Total Debet (Kolom C)</p>
+        <p id="cardTotalDebet" class="text-sm md:text-lg font-bold text-gray-100 mt-0.5">Rp 0</p>
+      </div>
+      <div class="w-9 h-9 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-emerald-400">
+        <i class="fa-solid fa-arrow-down-long"></i>
+      </div>
+    </div>
+
+    <div class="glass-card rounded-xl p-3 flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Total Kredit (Kolom D)</p>
+        <p id="cardTotalKredit" class="text-sm md:text-lg font-bold text-gray-100 mt-0.5">Rp 0</p>
+      </div>
+      <div class="w-9 h-9 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-rose-400">
+        <i class="fa-solid fa-arrow-up-long"></i>
+      </div>
+    </div>
+
+    <div class="glass-card rounded-xl p-3 flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Net (Debet - Kredit)</p>
+        <p id="cardTotalNet" class="text-sm md:text-lg font-bold text-amber-300 mt-0.5">Rp 0</p>
+      </div>
+      <div class="w-9 h-9 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-amber-400">
+        <i class="fa-solid fa-scale-balanced"></i>
+      </div>
+    </div>
+
+    <div class="glass-card rounded-xl p-3 flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Filter Aktif (Global)</p>
+        <p id="cardFilterInfo" class="text-xs md:text-sm font-semibold text-gray-200 mt-1">Semua Akun & Cabang</p>
+      </div>
+      <div class="w-9 h-9 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-sky-400">
+        <i class="fa-solid fa-filter"></i>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN TABLE (FIT TO FIT) ================= -->
+  <main class="flex-1 px-4 pb-4 overflow-hidden flex flex-col">
+    <div class="glass-card rounded-xl flex-1 flex flex-col overflow-hidden">
+      <div class="px-4 py-2.5 bg-[#262a34] border-b border-gray-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-table-list text-gray-400"></i>
+          <h2 class="text-xs md:text-sm font-bold text-gray-200 uppercase tracking-wider">Rekapitulasi Akun Terpilih (Debet - Kredit)</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="mainSearchInput" onkeyup="renderMainTable()" placeholder="Cari kode akun..." class="bg-[#181a1f] border border-gray-600 rounded-lg px-3 py-1 text-xs text-gray-200 focus:outline-none focus:border-gray-400" />
+          <span id="lastSyncTime" class="text-[11px] text-gray-400 hidden sm:inline">Update: -</span>
+        </div>
+      </div>
+
+      <!-- Table Wrapper -->
+      <div class="flex-1 overflow-auto relative">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#2c313c] text-gray-300 text-xs uppercase sticky top-0 z-10 shadow-sm">
+            <tr>
+              <th class="py-2.5 px-4 border-b border-gray-700 w-14 text-center">No</th>
+              <th class="py-2.5 px-4 border-b border-gray-700">Akun (Kolom F)</th>
+              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Total Debet (Kolom C)</th>
+              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Total Kredit (Kolom D)</th>
+              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Selisih (Debet - Kredit)</th>
+            </tr>
+          </thead>
+          <tbody id="mainTableBody" class="divide-y divide-gray-800 text-xs md:text-sm">
+            <tr>
+              <td colspan="5" class="py-12 text-center text-gray-400">
+                <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 text-gray-400"></i>
+                <p>Memuat data realtime dari Master_CF_ALL...</p>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot class="bg-[#262a34] font-bold text-gray-100 text-xs md:text-sm sticky bottom-0 border-t border-gray-600">
+            <tr>
+              <td colspan="2" class="py-2.5 px-4 text-right uppercase text-gray-300">Grand Total</td>
+              <td id="footTotalDebet" class="py-2.5 px-4 text-right text-emerald-400">0</td>
+              <td id="footTotalKredit" class="py-2.5 px-4 text-right text-rose-400">0</td>
+              <td id="footTotalNet" class="py-2.5 px-4 text-right text-amber-300">0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= MODAL 1: PASSWORD SETTING ================= -->
+  <div id="passwordModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-sm p-6 border border-gray-600">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-gray-100 flex items-center gap-2">
+          <i class="fa-solid fa-lock text-amber-400"></i> Akses Pengaturan Global
+        </h3>
+        <button onclick="closeModal('passwordModal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-gray-400 mb-3">Masukkan password untuk mengatur filter baku Akun & Cabang bagi seluruh pengguna web.</p>
+      <input type="password" id="settingPasswordInput" onkeyup="if(event.key==='Enter') verifyPassword()" placeholder="Masukkan password..." class="w-full bg-[#16181d] border border-gray-600 rounded-lg px-3.5 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400 mb-2" />
+      <p id="passwordError" class="text-xs text-rose-400 hidden mb-3">Password salah! Silakan coba lagi.</p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('passwordModal')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-700 hover:bg-gray-600 text-gray-200">Batal</button>
+        <button onclick="verifyPassword()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-600 hover:bg-slate-500 text-white">Buka Setting</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: SETTING CHECKBOX AKUN & CABANG ================= -->
+  <div id="settingModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col border border-gray-600">
+      <div class="px-6 py-4 border-b border-gray-700 flex items-center justify-between">
+        <div>
+          <h3 class="text-base md:text-lg font-bold text-gray-100 flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-sky-400"></i> Pengaturan Baku Global (Akun & Cabang)
+          </h3>
+          <p class="text-xs text-gray-400">Centang Akun (Kolom F) & Cabang (Kolom N) yang aktif. Aturan ini berlaku baku untuk semua pengunjung.</p>
+        </div>
+        <button onclick="closeModal('settingModal')" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
+        <!-- List Akun -->
+        <div class="bg-[#1b1e24] border border-gray-700 rounded-xl p-4 flex flex-col h-80">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-700">
+            <span class="text-xs font-bold uppercase text-gray-300">List Akun (Kolom F)</span>
+            <div class="flex gap-2">
+              <button onclick="toggleAllCheckboxes('akun', true)" class="text-[11px] text-sky-400 hover:underline">Pilih Semua</button>
+              <span class="text-gray-600">|</span>
+              <button onclick="toggleAllCheckboxes('akun', false)" class="text-[11px] text-rose-400 hover:underline">Hapus Semua</button>
+            </div>
+          </div>
+          <div id="checkboxListAkun" class="overflow-y-auto space-y-1.5 flex-1 pr-1 text-xs"></div>
+        </div>
+
+        <!-- List Cabang -->
+        <div class="bg-[#1b1e24] border border-gray-700 rounded-xl p-4 flex flex-col h-80">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-700">
+            <span class="text-xs font-bold uppercase text-gray-300">List Cabang (Kolom N)</span>
+            <div class="flex gap-2">
+              <button onclick="toggleAllCheckboxes('cabang', true)" class="text-[11px] text-sky-400 hover:underline">Pilih Semua</button>
+              <span class="text-gray-600">|</span>
+              <button onclick="toggleAllCheckboxes('cabang', false)" class="text-[11px] text-rose-400 hover:underline">Hapus Semua</button>
+            </div>
+          </div>
+          <div id="checkboxListCabang" class="overflow-y-auto space-y-1.5 flex-1 pr-1 text-xs"></div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-gray-700 flex items-center justify-between bg-[#1e2128] rounded-b-2xl">
+        <span id="saveSettingsStatus" class="text-xs text-gray-400"></span>
+        <div class="flex gap-2">
+          <button onclick="closeModal('settingModal')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-700 hover:bg-gray-600 text-gray-200">Tutup</button>
+          <button id="btnSaveSettings" onclick="saveGlobalSettings()" class="px-5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Aturan Global
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: BIAYA BY AKUN (3D CHART + TRENDLINE) ================= -->
+  <div id="biayaByAkunModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-3 md:p-6">
+    <div class="glass-card rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col border border-gray-600">
+      <div class="px-5 py-3.5 border-b border-gray-700 flex items-center justify-between">
+        <h3 class="text-base md:text-lg font-bold text-gray-100 flex items-center gap-2">
+          <i class="fa-solid fa-chart-column text-sky-400"></i> Analisis Biaya By Akun (Kredit - Debet)
+        </h3>
+        <button onclick="closeModal('biayaByAkunModal')" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="p-4 bg-[#1c1f26] border-b border-gray-700 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-gray-400 mb-1">1. Pilih Cabang (Tercentang)</label>
+          <select id="akunModalCabang" onchange="renderBiayaByAkun()" class="w-full bg-[#262a34] border border-gray-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-gray-400 mb-1">2. Pilih Periode Tahun</label>
+          <select id="akunModalTahun" onchange="renderBiayaByAkun()" class="w-full bg-[#262a34] border border-gray-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-gray-400 mb-1">3. Pilih Akun (Tercentang)</label>
+          <select id="akunModalAkun" onchange="renderBiayaByAkun()" class="w-full bg-[#262a34] border border-gray-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none"></select>
+        </div>
+      </div>
+
+      <!-- Content Area -->
+      <div class="p-4 overflow-y-auto flex-1 space-y-4">
+        <div id="akunChartPlaceholder" class="py-12 text-center text-gray-400 text-sm">
+          Silakan pilih <b>Cabang</b>, <b>Tahun</b>, dan <b>Akun</b> terlebih dahulu untuk menampilkan grafik 3D & tren bulanan.
+        </div>
+
+        <div id="akunChartContainer" class="hidden space-y-4">
+          <div class="bg-[#181a1f] border border-gray-700 rounded-xl p-4 h-72 relative">
+            <canvas id="chart3dAkun"></canvas>
+          </div>
+
+          <!-- Detail Bulanan -->
+          <div class="bg-[#181a1f] border border-gray-700 rounded-xl overflow-hidden">
+            <div class="px-4 py-2 bg-[#262a34] border-b border-gray-700 text-xs font-bold text-gray-200 uppercase">
+              Detail Total Biaya (Kredit - Debet) Per Bulan
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-[#232730] text-gray-300">
+                  <tr id="akunMonthlyTableHead"></tr>
+                </thead>
+                <tbody>
+                  <tr id="akunMonthlyTableBody" class="divide-x divide-gray-800 font-semibold text-gray-100"></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 4: BIAYA BY CABANG (MATRIX BULANAN) ================= -->
+  <div id="biayaByCabangModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-3 md:p-6">
+    <div class="glass-card rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col border border-gray-600">
+      <div class="px-5 py-3.5 border-b border-gray-700 flex items-center justify-between">
+        <h3 class="text-base md:text-lg font-bold text-gray-100 flex items-center gap-2">
+          <i class="fa-solid fa-building-columns text-amber-400"></i> Laporan Biaya By Cabang (Kredit - Debet)
+        </h3>
+        <button onclick="closeModal('biayaByCabangModal')" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="p-4 bg-[#1c1f26] border-b border-gray-700 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-gray-400 mb-1">1. Pilih Cabang (Tercentang)</label>
+          <select id="cabangModalCabang" onchange="renderBiayaByCabang()" class="w-full bg-[#262a34] border border-gray-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-gray-400 mb-1">2. Pilih Periode Tahun</label>
+          <select id="cabangModalTahun" onchange="renderBiayaByCabang()" class="w-full bg-[#262a34] border border-gray-600 rounded-lg px-3 py-2 text-xs text-gray-100 focus:outline-none"></select>
+        </div>
+      </div>
+
+      <!-- Matrix Table Area -->
+      <div class="p-4 overflow-auto flex-1">
+        <div id="cabangTablePlaceholder" class="py-12 text-center text-gray-400 text-sm">
+          Silakan pilih <b>Cabang</b> dan <b>Tahun</b> terlebih dahulu untuk menampilkan tabel rincian akun per bulan.
+        </div>
+
+        <div id="cabangTableWrapper" class="hidden border border-gray-700 rounded-xl overflow-auto max-h-[60vh]">
+          <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
+            <thead class="bg-[#2c313c] text-gray-200 uppercase sticky top-0 z-10">
+              <tr>
+                <th class="py-2.5 px-3 border-b border-r border-gray-700 sticky left-0 bg-[#2c313c] z-20">Akun (Kolom F)</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Jan</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Feb</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Mar</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Apr</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Mei</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Jun</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Jul</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Agu</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Sep</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Okt</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Nov</th>
+                <th class="py-2.5 px-3 border-b border-gray-700 text-right">Des</th>
+                <th class="py-2.5 px-3 border-b border-l border-gray-700 text-right bg-[#232730] text-amber-300">Total Tahun</th>
+              </tr>
+            </thead>
+            <tbody id="cabangMatrixBody" class="divide-y divide-gray-800"></tbody>
+            <tfoot id="cabangMatrixFoot" class="bg-[#262a34] font-bold text-gray-100 sticky bottom-0 border-t border-gray-600"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    let rawRows = [];
+    let allAkunList = [];
+    let allCabangList = [];
+    let activeAkunList = [];   // Global setting dari server
+    let activeCabangList = []; // Global setting dari server
+    let verifiedAdminPass = "";
+    let chartInstance = null;
+
+    const BULAN_NAMES = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    function formatRupiah(num) {
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(num || 0);
+    }
+
+    function formatNumber(num) {
+      return new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(num || 0);
+    }
+
+    // Fetch Realtime Data setiap 5 detik
+    async function fetchData() {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbxxxx")) {
+        document.getElementById("statusSubtext").innerHTML = "<span class='text-amber-400'>⚠️ Harap isi APPS_SCRIPT_URL di dalam kode HTML!</span>";
+        return;
+      }
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL + "?action=getData&t=" + Date.now());
+        const json = await res.json();
+        if (json.status === "success") {
+          rawRows = json.rows || [];
+          allAkunList = json.allAkun || [];
+          allCabangList = json.allCabang || [];
+          
+          // Jika global setting kosong (belum pernah diatur), default tampilkan semua
+          activeAkunList = (json.selectedAkun && json.selectedAkun.length > 0) ? json.selectedAkun : [...allAkunList];
+          activeCabangList = (json.selectedCabang && json.selectedCabang.length > 0) ? json.selectedCabang : [...allCabangList];
+
+          const now = new Date();
+          document.getElementById("lastSyncTime").textContent = "Update: " + now.toLocaleTimeString('id-ID');
+          document.getElementById("statusSubtext").textContent = `Terhubung ke Sheet Master_CF_ALL (${rawRows.length.toLocaleString('id-ID')} baris)`;
+          
+          const akunCountInfo = (json.selectedAkun && json.selectedAkun.length > 0) ? `${json.selectedAkun.length} Akun` : "Semua Akun";
+          const cabangCountInfo = (json.selectedCabang && json.selectedCabang.length > 0) ? `${json.selectedCabang.length} Cabang` : "Semua Cabang";
+          document.getElementById("cardFilterInfo").textContent = `${akunCountInfo} • ${cabangCountInfo}`;
+
+          renderMainTable();
+        }
+      } catch (err) {
+        console.error("Gagal menarik data:", err);
+        document.getElementById("statusSubtext").innerHTML = "<span class='text-rose-400'>Koneksi terganggu, mencoba ulang...</span>";
+      }
+    }
+
+    // Render Tabel Utama Halaman Depan (Debet - Kredit berdasarkan Cabang & Akun tercentang)
+    function renderMainTable() {
+      const search = (document.getElementById("mainSearchInput").value || "").toLowerCase();
+      const allowedAkun = new Set(activeAkunList);
+      const allowedCabang = new Set(activeCabangList);
+
+      const summaryMap = {};
+      activeAkunList.forEach(ak => {
+        summaryMap[ak] = { debet: 0, kredit: 0 };
+      });
+
+      rawRows.forEach(r => {
+        if (allowedAkun.has(r.ak) && allowedCabang.has(r.cb)) {
+          if (!summaryMap[r.ak]) summaryMap[r.ak] = { debet: 0, kredit: 0 };
+          summaryMap[r.ak].debet += r.db;
+          summaryMap[r.ak].kredit += r.kr;
+        }
+      });
+
+      let grandDebet = 0;
+      let grandKredit = 0;
+      let html = "";
+      let idx = 1;
+
+      const sortedAkun = Object.keys(summaryMap).sort((a, b) => {
+        const nA = Number(a), nB = Number(b);
+        if (!isNaN(nA) && !isNaN(nB)) return nA - nB;
+        return a.localeCompare(b);
+      });
+
+      sortedAkun.forEach(ak => {
+        if (search && !ak.toLowerCase().includes(search)) return;
+        const db = summaryMap[ak].debet;
+        const kr = summaryMap[ak].kredit;
+        const net = db - kr; // Debet (Kolom C) dikurang Kredit (Kolom D)
+
+        grandDebet += db;
+        grandKredit += kr;
+
+        const netColor = net < 0 ? "text-rose-400" : (net > 0 ? "text-emerald-400" : "text-gray-300");
+
+        html += `
+          <tr class="hover:bg-[#2a2f3a] transition-colors">
+            <td class="py-2 px-4 text-center text-gray-400">${idx++}</td>
+            <td class="py-2 px-4 font-semibold text-gray-100">Akun ${ak}</td>
+            <td class="py-2 px-4 text-right text-gray-300">${formatNumber(db)}</td>
+            <td class="py-2 px-4 text-right text-gray-300">${formatNumber(kr)}</td>
+            <td class="py-2 px-4 text-right font-bold ${netColor}">${formatNumber(net)}</td>
+          </tr>
+        `;
+      });
+
+      if (!html) {
+        html = `<tr><td colspan="5" class="py-8 text-center text-gray-400">Tidak ada data akun yang sesuai dengan filter.</td></tr>`;
+      }
+
+      const grandNet = grandDebet - grandKredit;
+      document.getElementById("mainTableBody").innerHTML = html;
+      document.getElementById("footTotalDebet").textContent = formatNumber(grandDebet);
+      document.getElementById("footTotalKredit").textContent = formatNumber(grandKredit);
+      document.getElementById("footTotalNet").textContent = formatNumber(grandNet);
+
+      document.getElementById("cardTotalDebet").textContent = formatRupiah(grandDebet);
+      document.getElementById("cardTotalKredit").textContent = formatRupiah(grandKredit);
+      document.getElementById("cardTotalNet").textContent = formatRupiah(grandNet);
+    }
+
+    // ================= MODAL CONTROLS =================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    // ================= SETTING & PASSWORD =================
+    function openPasswordModal() {
+      document.getElementById("settingPasswordInput").value = "";
+      document.getElementById("passwordError").classList.add("hidden");
+      openModal("passwordModal");
+      setTimeout(() => document.getElementById("settingPasswordInput").focus(), 100);
+    }
+
+    function verifyPassword() {
+      const val = document.getElementById("settingPasswordInput").value;
+      if (val === "kenli2026") {
+        verifiedAdminPass = val;
+        closeModal("passwordModal");
+        populateSettingCheckboxes();
+        openModal("settingModal");
+      } else {
+        document.getElementById("passwordError").classList.remove("hidden");
+      }
+    }
+
+    function populateSettingCheckboxes() {
+      const akunContainer = document.getElementById("checkboxListAkun");
+      const cabangContainer = document.getElementById("checkboxListCabang");
+      const currentAkunSet = new Set(activeAkunList);
+      const currentCabangSet = new Set(activeCabangList);
+
+      akunContainer.innerHTML = allAkunList.map(ak => `
+        <label class="flex items-center gap-2.5 p-1.5 rounded hover:bg-[#262a34] cursor-pointer">
+          <input type="checkbox" name="chkAkun" value="${ak}" ${currentAkunSet.has(ak) ? "checked" : ""} class="w-4 h-4 accent-slate-500 rounded cursor-pointer" />
+          <span class="text-gray-200 font-medium">Akun ${ak}</span>
+        </label>
+      `).join("");
+
+      cabangContainer.innerHTML = allCabangList.map(cb => `
+        <label class="flex items-center gap-2.5 p-1.5 rounded hover:bg-[#262a34] cursor-pointer">
+          <input type="checkbox" name="chkCabang" value="${cb}" ${currentCabangSet.has(cb) ? "checked" : ""} class="w-4 h-4 accent-slate-500 rounded cursor-pointer" />
+          <span class="text-gray-200 font-medium">${cb}</span>
+        </label>
+      `).join("");
+    }
+
+    function toggleAllCheckboxes(type, state) {
+      const name = type === "akun" ? "chkAkun" : "chkCabang";
+      document.querySelectorAll(`input[name="${name}"]`).forEach(el => el.checked = state);
+    }
+
+    async function saveGlobalSettings() {
+      const selectedAkun = Array.from(document.querySelectorAll('input[name="chkAkun"]:checked')).map(el => el.value);
+      const selectedCabang = Array.from(document.querySelectorAll('input[name="chkCabang"]:checked')).map(el => el.value);
+
+      const btn = document.getElementById("btnSaveSettings");
+      const status = document.getElementById("saveSettingsStatus");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+      status.textContent = "Menyimpan aturan global ke server...";
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "saveSettings",
+            password: verifiedAdminPass,
+            selectedAkun: selectedAkun,
+            selectedCabang: selectedCabang
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          status.innerHTML = `<span class="text-emerald-400">✓ Berhasil disimpan untuk semua pengguna!</span>`;
+          await fetchData();
+          setTimeout(() => closeModal("settingModal"), 800);
+        } else {
+          status.innerHTML = `<span class="text-rose-400">Gagal: ${json.message}</span>`;
+        }
+      } catch (err) {
+        status.innerHTML = `<span class="text-rose-400">Error jaringan saat menyimpan.</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan Aturan Global`;
+      }
+    }
+
+    // ================= HELPER TAHUN DARI KOLOM B =================
+    function getAvailableYears() {
+      const years = new Set();
+      rawRows.forEach(r => { if (r.y) years.add(r.y); });
+      return Array.from(years).sort((a, b) => b - a);
+    }
+
+    // ================= MODAL BIAYA BY AKUN =================
+    function openBiayaByAkun() {
+      const selCabang = document.getElementById("akunModalCabang");
+      const selTahun = document.getElementById("akunModalTahun");
+      const selAkun = document.getElementById("akunModalAkun");
+
+      selCabang.innerHTML = `<option value="">-- Pilih Cabang --</option>` +
+        activeCabangList.map(cb => `<option value="${cb}">${cb}</option>`).join("");
+
+      const years = getAvailableYears();
+      selTahun.innerHTML = `<option value="">-- Pilih Tahun --</option>` +
+        years.map(y => `<option value="${y}">${y}</option>`).join("");
+
+      selAkun.innerHTML = `<option value="">-- Pilih Akun --</option>` +
+        activeAkunList.map(ak => `<option value="${ak}">Akun ${ak}</option>`).join("");
+
+      document.getElementById("akunChartPlaceholder").classList.remove("hidden");
+      document.getElementById("akunChartContainer").classList.add("hidden");
+      openModal("biayaByAkunModal");
+    }
+
+    function renderBiayaByAkun() {
+      const cb = document.getElementById("akunModalCabang").value;
+      const yr = parseInt(document.getElementById("akunModalTahun").value, 10);
+      const ak = document.getElementById("akunModalAkun").value;
+
+      if (!cb || !yr || !ak) {
+        document.getElementById("akunChartPlaceholder").classList.remove("hidden");
+        document.getElementById("akunChartContainer").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("akunChartPlaceholder").classList.add("hidden");
+      document.getElementById("akunChartContainer").classList.remove("hidden");
+
+      // Hitung total (Kredit - Debet) per bulan (1..12)
+      const monthlyTotals = new Array(12).fill(0);
+      rawRows.forEach(r => {
+        if (r.cb === cb && r.y === yr && r.ak === ak && r.m >= 1 && r.m <= 12) {
+          monthlyTotals[r.m - 1] += (r.kr - r.db);
+        }
+      });
+
+      // Render tabel detail bulanan
+      document.getElementById("akunMonthlyTableHead").innerHTML = BULAN_NAMES.map(b => `<th class="py-2 px-2.5 text-right border-b border-gray-700">${b}</th>`).join("");
+      document.getElementById("akunMonthlyTableBody").innerHTML = monthlyTotals.map(val => `<td class="py-2 px-2.5 text-right">${formatNumber(val)}</td>`).join("");
+
+      // Hitung Linear Trendline
+      const n = 12;
+      let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+      for (let i = 0; i < n; i++) {
+        sumX += i;
+        sumY += monthlyTotals[i];
+        sumXY += i * monthlyTotals[i];
+        sumXX += i * i;
+      }
+      const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+      const intercept = (sumY - slope * sumX) / n;
+      const trendData = Array.from({ length: n }, (_, i) => Math.round(intercept + slope * i));
+
+      // Plugin Custom 3D Extrusion Effect untuk Chart.js
+      const bar3dPlugin = {
+        id: 'bar3dPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data) return;
+
+          const depth = 8;
+          ctx.save();
+          meta.data.forEach((bar) => {
+            const { x, y, base, width } = bar;
+            const halfW = width / 2;
+            const left = x - halfW;
+            const right = x + halfW;
+            const top = Math.min(y, base);
+            const bottom = Math.max(y, base);
+
+            if (Math.abs(bottom - top) < 1) return;
+
+            // Sisi kanan 3D (lebih gelap)
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+            ctx.beginPath();
+            ctx.moveTo(right, top);
+            ctx.lineTo(right + depth, top - depth);
+            ctx.lineTo(right + depth, bottom - depth);
+            ctx.lineTo(right, bottom);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sisi atas 3D (lebih terang)
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.9)';
+            ctx.beginPath();
+            ctx.moveTo(left, top);
+            ctx.lineTo(left + depth, top - depth);
+            ctx.lineTo(right + depth, top - depth);
+            ctx.lineTo(right, top);
+            ctx.closePath();
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+      };
+
+      const ctx = document.getElementById("chart3dAkun").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 300);
+      grad.addColorStop(0, '#94a3b8');
+      grad.addColorStop(1, '#475569');
+
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: BULAN_NAMES,
+          datasets: [
+            {
+              label: `Biaya Akun ${ak} (Kredit - Debet)`,
+              data: monthlyTotals,
+              backgroundColor: grad,
+              borderColor: '#cbd5e1',
+              borderWidth: 1,
+              borderRadius: 2,
+              barPercentage: 0.55,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Garis Trend (Linear)',
+              data: trendData,
+              borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
+              borderWidth: 2.5,
+              borderDash: [5, 5],
+              pointRadius: 4,
+              pointBackgroundColor: '#fbbf24',
+              tension: 0.1,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#e5e7eb', font: { size: 12, weight: '600' } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatRupiah(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#9ca3af' },
+              grid: { color: 'rgba(75, 85, 99, 0.25)' }
+            },
+            y: {
+              ticks: {
+                color: '#9ca3af',
+                callback: (val) => formatNumber(val)
+              },
+              grid: { color: 'rgba(75, 85, 99, 0.25)' }
+            }
+          }
+        },
+        plugins: [bar3dPlugin]
+      });
+    }
+
+    // ================= MODAL BIAYA BY CABANG =================
+    function openBiayaByCabang() {
+      const selCabang = document.getElementById("cabangModalCabang");
+      const selTahun = document.getElementById("cabangModalTahun");
+
+      selCabang.innerHTML = `<option value="">-- Pilih Cabang --</option>` +
+        activeCabangList.map(cb => `<option value="${cb}">${cb}</option>`).join("");
+
+      const years = getAvailableYears();
+      selTahun.innerHTML = `<option value="">-- Pilih Tahun --</option>` +
+        years.map(y => `<option value="${y}">${y}</option>`).join("");
+
+      document.getElementById("cabangTablePlaceholder").classList.remove("hidden");
+      document.getElementById("cabangTableWrapper").classList.add("hidden");
+      openModal("biayaByCabangModal");
+    }
+
+    function renderBiayaByCabang() {
+      const cb = document.getElementById("cabangModalCabang").value;
+      const yr = parseInt(document.getElementById("cabangModalTahun").value, 10);
+
+      if (!cb || !yr) {
+        document.getElementById("cabangTablePlaceholder").classList.remove("hidden");
+        document.getElementById("cabangTableWrapper").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("cabangTablePlaceholder").classList.add("hidden");
+      document.getElementById("cabangTableWrapper").classList.remove("hidden");
+
+      const allowedAkun = new Set(activeAkunList);
+      const matrix = {};
+      activeAkunList.forEach(ak => {
+        matrix[ak] = new Array(12).fill(0);
+      });
+
+      rawRows.forEach(r => {
+        if (r.cb === cb && r.y === yr && allowedAkun.has(r.ak) && r.m >= 1 && r.m <= 12) {
+          matrix[r.ak][r.m - 1] += (r.kr - r.db); // Kredit - Debet
+        }
+      });
+
+      const colTotals = new Array(12).fill(0);
+      let grandYearTotal = 0;
+      let bodyHtml = "";
+
+      const sortedAkun = Object.keys(matrix).sort((a, b) => {
+        const nA = Number(a), nB = Number(b);
+        if (!isNaN(nA) && !isNaN(nB)) return nA - nB;
+        return a.localeCompare(b);
+      });
+
+      sortedAkun.forEach(ak => {
+        const rowVals = matrix[ak];
+        let rowSum = 0;
+        let tds = `<td class="py-2 px-3 font-semibold text-gray-100 border-r border-gray-700 sticky left-0 bg-[#1f232b]">Akun ${ak}</td>`;
+
+        rowVals.forEach((v, idx) => {
+          rowSum += v;
+          colTotals[idx] += v;
+          const colorClass = v !== 0 ? "text-gray-200" : "text-gray-600";
+          tds += `<td class="py-2 px-3 text-right ${colorClass}">${formatNumber(v)}</td>`;
+        });
+
+        grandYearTotal += rowSum;
+        tds += `<td class="py-2 px-3 text-right font-bold text-amber-300 border-l border-gray-700 bg-[#232730]">${formatNumber(rowSum)}</td>`;
+        bodyHtml += `<tr class="hover:bg-[#2a2f3a]">${tds}</tr>`;
+      });
+
+      let footHtml = `<tr><td class="py-2.5 px-3 border-r border-gray-600 sticky left-0 bg-[#262a34] uppercase">Total Bulanan</td>`;
+      colTotals.forEach(tot => {
+        footHtml += `<td class="py-2.5 px-3 text-right text-emerald-400">${formatNumber(tot)}</td>`;
+      });
+      footHtml += `<td class="py-2.5 px-3 text-right text-amber-300 border-l border-gray-600">${formatNumber(grandYearTotal)}</td></tr>`;
+
+      document.getElementById("cabangMatrixBody").innerHTML = bodyHtml;
+      document.getElementById("cabangMatrixFoot").innerHTML = footHtml;
+    }
+
+    // Inisialisasi awal & interval realtime 5 detik
+    fetchData();
+    setInterval(fetchData, 5000);
+  </script>
+</body>
+</html>
