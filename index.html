@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitoring Keuangan Master CF - Realtime</title>
+  <title>Cost Management Ken Logistik Indonesia - Realtime</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Library Ekspor Excel (SheetJS) & PDF (jsPDF + AutoTable) -->
@@ -107,7 +107,7 @@
   <section class="px-4 pt-3 pb-2 grid grid-cols-2 md:grid-cols-4 gap-3 shrink-0">
     <div class="glass-card rounded-xl p-3 flex items-center justify-between">
       <div>
-        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Total Debet (Kolom C)</p>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Total Debet</p>
         <p id="cardTotalDebet" class="text-sm md:text-lg font-bold text-gray-100 mt-0.5">Rp 0</p>
       </div>
       <div class="w-9 h-9 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-emerald-400">
@@ -117,7 +117,7 @@
 
     <div class="glass-card rounded-xl p-3 flex items-center justify-between">
       <div>
-        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Total Kredit (Kolom D)</p>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Total Kredit</p>
         <p id="cardTotalKredit" class="text-sm md:text-lg font-bold text-gray-100 mt-0.5">Rp 0</p>
       </div>
       <div class="w-9 h-9 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-rose-400">
@@ -127,7 +127,7 @@
 
     <div class="glass-card rounded-xl p-3 flex items-center justify-between">
       <div>
-        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Net (Debet - Kredit)</p>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Nett</p>
         <p id="cardTotalNet" class="text-sm md:text-lg font-bold text-amber-300 mt-0.5">Rp 0</p>
       </div>
       <div class="w-9 h-9 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-amber-400">
@@ -201,10 +201,10 @@
           <thead class="bg-[#2c313c] text-gray-300 text-xs uppercase sticky top-0 z-10 shadow-sm">
             <tr>
               <th class="py-2.5 px-4 border-b border-gray-700 w-14 text-center">No</th>
-              <th class="py-2.5 px-4 border-b border-gray-700">Akun (Kolom F)</th>
-              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Total Debet (Kolom C)</th>
-              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Total Kredit (Kolom D)</th>
-              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Selisih (Debet - Kredit)</th>
+              <th class="py-2.5 px-4 border-b border-gray-700">Akun</th>
+              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Total Debet</th>
+              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Total Kredit</th>
+              <th class="py-2.5 px-4 border-b border-gray-700 text-right">Selisih</th>
             </tr>
           </thead>
           <tbody id="mainTableBody" class="divide-y divide-gray-800 text-xs md:text-sm">
@@ -257,6 +257,7 @@
           </h3>
           <p class="text-xs text-gray-400">Centang Akun (Kolom F) & Cabang (Kolom N) yang aktif. Aturan ini berlaku baku untuk semua pengunjung.</p>
         </div>
+      
         <button onclick="closeModal('settingModal')" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
