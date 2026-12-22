@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cost Management By Akun Ken logistik indonesia - Realtime</title>
+  <title>Monitoring Keuangan Master CF - Realtime</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Library Ekspor Excel (SheetJS) & PDF (jsPDF + AutoTable) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -14,7 +18,6 @@
       background-color: #181a1f;
       color: #e5e7eb;
     }
-    /* Custom Grey Finance Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #1f2229; }
     ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
@@ -56,7 +59,7 @@
     }
   </style>
 </head>
-<body class="fit-screen select-none">
+<body class="fit-screen">
 
   <!-- ================= CONFIGURATION BAR (ISI URL APPS SCRIPT ANDA) ================= -->
   <script>
@@ -151,15 +154,50 @@
           <i class="fa-solid fa-table-list text-gray-400"></i>
           <h2 class="text-xs md:text-sm font-bold text-gray-200 uppercase tracking-wider">Rekapitulasi Akun Terpilih (Debet - Kredit)</h2>
         </div>
-        <div class="flex items-center gap-2">
-          <input type="text" id="mainSearchInput" onkeyup="renderMainTable()" placeholder="Cari kode akun..." class="bg-[#181a1f] border border-gray-600 rounded-lg px-3 py-1 text-xs text-gray-200 focus:outline-none focus:border-gray-400" />
-          <span id="lastSyncTime" class="text-[11px] text-gray-400 hidden sm:inline">Update: -</span>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Input Pencarian dengan name unik & autocomplete="off" agar tidak terisi autofill email browser -->
+          <div class="relative flex items-center">
+            <input
+              type="search"
+              id="mainSearchInput"
+              name="cf_filter_akun_query"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              readonly
+              onfocus="this.removeAttribute('readonly')"
+              oninput="renderMainTable()"
+              placeholder="Cari kode akun..."
+              class="bg-[#181a1f] border border-gray-600 rounded-lg pl-3 pr-7 py-1 text-xs text-gray-200 focus:outline-none focus:border-gray-400"
+            />
+            <button
+              type="button"
+              id="btnClearSearch"
+              onclick="clearMainSearch()"
+              title="Hapus pencarian"
+              class="hidden absolute right-2 text-gray-400 hover:text-white text-xs"
+            >
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Tombol Ekspor Tabel Utama -->
+          <button onclick="exportMainExcel()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-600/60 flex items-center gap-1.5" title="Ekspor Tabel ke Excel">
+            <i class="fa-solid fa-file-excel"></i> <span>Excel</span>
+          </button>
+          <button onclick="exportMainPDF()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-800/80 hover:bg-rose-700 text-rose-100 border border-rose-600/60 flex items-center gap-1.5" title="Ekspor Tabel ke PDF">
+            <i class="fa-solid fa-file-pdf"></i> <span>PDF</span>
+          </button>
+
+          <span id="lastSyncTime" class="text-[11px] text-gray-400 hidden sm:inline ml-1">Update: -</span>
         </div>
       </div>
 
       <!-- Table Wrapper -->
       <div class="flex-1 overflow-auto relative">
-        <table class="w-full text-left border-collapse">
+        <table id="mainDataTable" class="w-full text-left border-collapse">
           <thead class="bg-[#2c313c] text-gray-300 text-xs uppercase sticky top-0 z-10 shadow-sm">
             <tr>
               <th class="py-2.5 px-4 border-b border-gray-700 w-14 text-center">No</th>
@@ -200,7 +238,7 @@
         <button onclick="closeModal('passwordModal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <p class="text-xs text-gray-400 mb-3">Masukkan password untuk mengatur filter baku Akun & Cabang bagi seluruh pengguna web.</p>
-      <input type="password" id="settingPasswordInput" onkeyup="if(event.key==='Enter') verifyPassword()" placeholder="Masukkan password..." class="w-full bg-[#16181d] border border-gray-600 rounded-lg px-3.5 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400 mb-2" />
+      <input type="password" id="settingPasswordInput" autocomplete="new-password" onkeyup="if(event.key==='Enter') verifyPassword()" placeholder="Masukkan password..." class="w-full bg-[#16181d] border border-gray-600 rounded-lg px-3.5 py-2.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400 mb-2" />
       <p id="passwordError" class="text-xs text-rose-400 hidden mb-3">Password salah! Silakan coba lagi.</p>
       <div class="flex justify-end gap-2 mt-4">
         <button onclick="closeModal('passwordModal')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-700 hover:bg-gray-600 text-gray-200">Batal</button>
@@ -269,7 +307,15 @@
         <h3 class="text-base md:text-lg font-bold text-gray-100 flex items-center gap-2">
           <i class="fa-solid fa-chart-column text-sky-400"></i> Analisis Biaya By Akun (Kredit - Debet)
         </h3>
-        <button onclick="closeModal('biayaByAkunModal')" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+        <div class="flex items-center gap-2">
+          <button onclick="exportAkunExcel()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-600/60 flex items-center gap-1">
+            <i class="fa-solid fa-file-excel"></i> <span>Excel</span>
+          </button>
+          <button onclick="exportAkunPDF()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-800/80 hover:bg-rose-700 text-rose-100 border border-rose-600/60 flex items-center gap-1">
+            <i class="fa-solid fa-file-pdf"></i> <span>PDF</span>
+          </button>
+          <button onclick="closeModal('biayaByAkunModal')" class="text-gray-400 hover:text-white text-lg ml-2"><i class="fa-solid fa-xmark"></i></button>
+        </div>
       </div>
 
       <!-- Filter Controls -->
@@ -305,7 +351,7 @@
               Detail Total Biaya (Kredit - Debet) Per Bulan
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left border-collapse">
+              <table id="akunMonthlyTable" class="w-full text-xs text-left border-collapse">
                 <thead class="bg-[#232730] text-gray-300">
                   <tr id="akunMonthlyTableHead"></tr>
                 </thead>
@@ -327,7 +373,15 @@
         <h3 class="text-base md:text-lg font-bold text-gray-100 flex items-center gap-2">
           <i class="fa-solid fa-building-columns text-amber-400"></i> Laporan Biaya By Cabang (Kredit - Debet)
         </h3>
-        <button onclick="closeModal('biayaByCabangModal')" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+        <div class="flex items-center gap-2">
+          <button onclick="exportCabangExcel()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-600/60 flex items-center gap-1">
+            <i class="fa-solid fa-file-excel"></i> <span>Excel</span>
+          </button>
+          <button onclick="exportCabangPDF()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-800/80 hover:bg-rose-700 text-rose-100 border border-rose-600/60 flex items-center gap-1">
+            <i class="fa-solid fa-file-pdf"></i> <span>PDF</span>
+          </button>
+          <button onclick="closeModal('biayaByCabangModal')" class="text-gray-400 hover:text-white text-lg ml-2"><i class="fa-solid fa-xmark"></i></button>
+        </div>
       </div>
 
       <!-- Filter Controls -->
@@ -349,7 +403,7 @@
         </div>
 
         <div id="cabangTableWrapper" class="hidden border border-gray-700 rounded-xl overflow-auto max-h-[60vh]">
-          <table class="w-full text-xs text-left border-collapse whitespace-nowrap">
+          <table id="cabangMatrixTable" class="w-full text-xs text-left border-collapse whitespace-nowrap">
             <thead class="bg-[#2c313c] text-gray-200 uppercase sticky top-0 z-10">
               <tr>
                 <th class="py-2.5 px-3 border-b border-r border-gray-700 sticky left-0 bg-[#2c313c] z-20">Akun (Kolom F)</th>
@@ -381,10 +435,11 @@
     let rawRows = [];
     let allAkunList = [];
     let allCabangList = [];
-    let activeAkunList = [];   // Global setting dari server
-    let activeCabangList = []; // Global setting dari server
+    let activeAkunList = [];
+    let activeCabangList = [];
     let verifiedAdminPass = "";
     let chartInstance = null;
+    let isFetching = false;
 
     const BULAN_NAMES = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -404,13 +459,28 @@
       }).format(num || 0);
     }
 
-    // Fetch Realtime Data setiap 5 detik
+    // Pastikan input pencarian selalu kosong saat halaman pertama kali dimuat (mencegah autofill browser)
+    window.addEventListener("DOMContentLoaded", () => {
+      const searchEl = document.getElementById("mainSearchInput");
+      if (searchEl) searchEl.value = "";
+    });
+
+    function clearMainSearch() {
+      const searchEl = document.getElementById("mainSearchInput");
+      searchEl.value = "";
+      document.getElementById("btnClearSearch").classList.add("hidden");
+      renderMainTable();
+    }
+
+    // Fetch Realtime Data dengan pencegahan request tumpang tindih
     async function fetchData() {
+      if (isFetching) return;
       if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbxxxx")) {
         document.getElementById("statusSubtext").innerHTML = "<span class='text-amber-400'>⚠️ Harap isi APPS_SCRIPT_URL di dalam kode HTML!</span>";
         return;
       }
 
+      isFetching = true;
       try {
         const res = await fetch(APPS_SCRIPT_URL + "?action=getData&t=" + Date.now());
         const json = await res.json();
@@ -419,7 +489,6 @@
           allAkunList = json.allAkun || [];
           allCabangList = json.allCabang || [];
           
-          // Jika global setting kosong (belum pernah diatur), default tampilkan semua
           activeAkunList = (json.selectedAkun && json.selectedAkun.length > 0) ? json.selectedAkun : [...allAkunList];
           activeCabangList = (json.selectedCabang && json.selectedCabang.length > 0) ? json.selectedCabang : [...allCabangList];
 
@@ -436,12 +505,22 @@
       } catch (err) {
         console.error("Gagal menarik data:", err);
         document.getElementById("statusSubtext").innerHTML = "<span class='text-rose-400'>Koneksi terganggu, mencoba ulang...</span>";
+      } finally {
+        isFetching = false;
       }
     }
 
-    // Render Tabel Utama Halaman Depan (Debet - Kredit berdasarkan Cabang & Akun tercentang)
+    // Render Tabel Utama Halaman Depan
     function renderMainTable() {
-      const search = (document.getElementById("mainSearchInput").value || "").toLowerCase();
+      const searchEl = document.getElementById("mainSearchInput");
+      const rawSearch = (searchEl ? searchEl.value : "").trim();
+      const clearBtn = document.getElementById("btnClearSearch");
+      if (clearBtn) {
+        if (rawSearch.length > 0) clearBtn.classList.remove("hidden");
+        else clearBtn.classList.add("hidden");
+      }
+
+      const search = rawSearch.toLowerCase();
       const allowedAkun = new Set(activeAkunList);
       const allowedCabang = new Set(activeCabangList);
 
@@ -470,10 +549,12 @@
       });
 
       sortedAkun.forEach(ak => {
-        if (search && !ak.toLowerCase().includes(search)) return;
+        const labelAkun = `akun ${ak}`.toLowerCase();
+        if (search && !ak.toLowerCase().includes(search) && !labelAkun.includes(search)) return;
+
         const db = summaryMap[ak].debet;
         const kr = summaryMap[ak].kredit;
-        const net = db - kr; // Debet (Kolom C) dikurang Kredit (Kolom D)
+        const net = db - kr;
 
         grandDebet += db;
         grandKredit += kr;
@@ -492,7 +573,7 @@
       });
 
       if (!html) {
-        html = `<tr><td colspan="5" class="py-8 text-center text-gray-400">Tidak ada data akun yang sesuai dengan filter.</td></tr>`;
+        html = `<tr><td colspan="5" class="py-8 text-center text-gray-400">Tidak ada data akun yang sesuai dengan filter${rawSearch ? ` ("${rawSearch}")` : ""}.</td></tr>`;
       }
 
       const grandNet = grandDebet - grandKredit;
@@ -504,6 +585,101 @@
       document.getElementById("cardTotalDebet").textContent = formatRupiah(grandDebet);
       document.getElementById("cardTotalKredit").textContent = formatRupiah(grandKredit);
       document.getElementById("cardTotalNet").textContent = formatRupiah(grandNet);
+    }
+
+    // ================= EKSPOR EXCEL & PDF =================
+    function exportMainExcel() {
+      const table = document.getElementById("mainDataTable");
+      const wb = XLSX.utils.table_to_book(table, { sheet: "Rekap_Akun" });
+      XLSX.writeFile(wb, `Rekap_Master_CF_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    function exportMainPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      doc.setFontSize(13);
+      doc.text("REKAPITULASI AKUN TERPILIH (DEBET - KREDIT)", 14, 15);
+      doc.setFontSize(9);
+      doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 21);
+
+      doc.autoTable({
+        html: "#mainDataTable",
+        startY: 25,
+        theme: "grid",
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [44, 49, 60] },
+        footStyles: { fillColor: [38, 42, 52], textColor: [255, 255, 255], fontStyle: "bold" }
+      });
+      doc.save(`Rekap_Master_CF_${new Date().toISOString().slice(0,10)}.pdf`);
+    }
+
+    function exportAkunExcel() {
+      const cb = document.getElementById("akunModalCabang").value;
+      const yr = document.getElementById("akunModalTahun").value;
+      const ak = document.getElementById("akunModalAkun").value;
+      if (!cb || !yr || !ak) return alert("Pilih Cabang, Tahun, dan Akun terlebih dahulu!");
+
+      const table = document.getElementById("akunMonthlyTable");
+      const wb = XLSX.utils.table_to_book(table, { sheet: `Akun_${ak}_${yr}` });
+      XLSX.writeFile(wb, `Biaya_Akun_${ak}_${cb}_${yr}.xlsx`);
+    }
+
+    function exportAkunPDF() {
+      const cb = document.getElementById("akunModalCabang").value;
+      const yr = document.getElementById("akunModalTahun").value;
+      const ak = document.getElementById("akunModalAkun").value;
+      if (!cb || !yr || !ak) return alert("Pilih Cabang, Tahun, dan Akun terlebih dahulu!");
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      doc.setFontSize(13);
+      doc.text(`LAPORAN BIAYA AKUN ${ak} - CABANG ${cb} (TAHUN ${yr})`, 14, 15);
+
+      const canvas = document.getElementById("chart3dAkun");
+      if (canvas) {
+        const imgData = canvas.toDataURL("image/png", 1.0);
+        doc.addImage(imgData, "PNG", 14, 20, 268, 95);
+      }
+
+      doc.autoTable({
+        html: "#akunMonthlyTable",
+        startY: 120,
+        theme: "grid",
+        styles: { fontSize: 8, cellPadding: 2, halign: "right" },
+        headStyles: { fillColor: [44, 49, 60] }
+      });
+      doc.save(`Biaya_Akun_${ak}_${cb}_${yr}.pdf`);
+    }
+
+    function exportCabangExcel() {
+      const cb = document.getElementById("cabangModalCabang").value;
+      const yr = document.getElementById("cabangModalTahun").value;
+      if (!cb || !yr) return alert("Pilih Cabang dan Tahun terlebih dahulu!");
+
+      const table = document.getElementById("cabangMatrixTable");
+      const wb = XLSX.utils.table_to_book(table, { sheet: `${cb}_${yr}`.slice(0, 31) });
+      XLSX.writeFile(wb, `Biaya_Cabang_${cb}_${yr}.xlsx`);
+    }
+
+    function exportCabangPDF() {
+      const cb = document.getElementById("cabangModalCabang").value;
+      const yr = document.getElementById("cabangModalTahun").value;
+      if (!cb || !yr) return alert("Pilih Cabang dan Tahun terlebih dahulu!");
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      doc.setFontSize(13);
+      doc.text(`LAPORAN BIAYA BY CABANG: ${cb} (TAHUN ${yr})`, 14, 14);
+
+      doc.autoTable({
+        html: "#cabangMatrixTable",
+        startY: 19,
+        theme: "grid",
+        styles: { fontSize: 6.5, cellPadding: 1.5 },
+        headStyles: { fillColor: [44, 49, 60] },
+        footStyles: { fillColor: [38, 42, 52], textColor: [255, 255, 255], fontStyle: "bold" }
+      });
+      doc.save(`Biaya_Cabang_${cb}_${yr}.pdf`);
     }
 
     // ================= MODAL CONTROLS =================
@@ -588,6 +764,7 @@
         const json = await res.json();
         if (json.status === "success") {
           status.innerHTML = `<span class="text-emerald-400">✓ Berhasil disimpan untuk semua pengguna!</span>`;
+          isFetching = false;
           await fetchData();
           setTimeout(() => closeModal("settingModal"), 800);
         } else {
@@ -643,7 +820,6 @@
       document.getElementById("akunChartPlaceholder").classList.add("hidden");
       document.getElementById("akunChartContainer").classList.remove("hidden");
 
-      // Hitung total (Kredit - Debet) per bulan (1..12)
       const monthlyTotals = new Array(12).fill(0);
       rawRows.forEach(r => {
         if (r.cb === cb && r.y === yr && r.ak === ak && r.m >= 1 && r.m <= 12) {
@@ -651,11 +827,9 @@
         }
       });
 
-      // Render tabel detail bulanan
       document.getElementById("akunMonthlyTableHead").innerHTML = BULAN_NAMES.map(b => `<th class="py-2 px-2.5 text-right border-b border-gray-700">${b}</th>`).join("");
       document.getElementById("akunMonthlyTableBody").innerHTML = monthlyTotals.map(val => `<td class="py-2 px-2.5 text-right">${formatNumber(val)}</td>`).join("");
 
-      // Hitung Linear Trendline
       const n = 12;
       let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
       for (let i = 0; i < n; i++) {
@@ -668,7 +842,6 @@
       const intercept = (sumY - slope * sumX) / n;
       const trendData = Array.from({ length: n }, (_, i) => Math.round(intercept + slope * i));
 
-      // Plugin Custom 3D Extrusion Effect untuk Chart.js
       const bar3dPlugin = {
         id: 'bar3dPlugin',
         afterDatasetsDraw(chart) {
@@ -688,7 +861,6 @@
 
             if (Math.abs(bottom - top) < 1) return;
 
-            // Sisi kanan 3D (lebih gelap)
             ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
             ctx.beginPath();
             ctx.moveTo(right, top);
@@ -698,7 +870,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Sisi atas 3D (lebih terang)
             ctx.fillStyle = 'rgba(148, 163, 184, 0.9)';
             ctx.beginPath();
             ctx.moveTo(left, top);
@@ -818,7 +989,7 @@
 
       rawRows.forEach(r => {
         if (r.cb === cb && r.y === yr && allowedAkun.has(r.ak) && r.m >= 1 && r.m <= 12) {
-          matrix[r.ak][r.m - 1] += (r.kr - r.db); // Kredit - Debet
+          matrix[r.ak][r.m - 1] += (r.kr - r.db);
         }
       });
 
@@ -859,9 +1030,9 @@
       document.getElementById("cabangMatrixFoot").innerHTML = footHtml;
     }
 
-    // Inisialisasi awal & interval realtime 5 detik
+    // Inisialisasi awal & interval realtime 10 detik
     fetchData();
-    setInterval(fetchData, 5000);
+    setInterval(fetchData, 10000);
   </script>
 </body>
 </html>
